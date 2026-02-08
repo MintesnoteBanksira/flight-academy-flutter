@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../home/screens/home_screen.dart';
 import '../videos/screens/browse_screen.dart';
+import '../downloads/screens/downloads_screen.dart';
 import '../progress/screens/progress_screen.dart';
 import '../profile/screens/profile_screen.dart';
 
@@ -22,6 +23,7 @@ class MainShellState extends State<MainShell> {
   final List<Widget> _screens = [
     const HomeScreen(),
     BrowseScreen(key: browseScreenKey),
+    const DownloadsScreen(),
     const ProgressScreen(),
     const ProfileScreen(),
   ];
@@ -84,8 +86,9 @@ class MainShellState extends State<MainShell> {
               children: [
                 _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home', isDark),
                 _buildNavItem(1, Icons.explore_outlined, Icons.explore, 'Browse', isDark),
-                _buildNavItem(2, Icons.trending_up_outlined, Icons.trending_up, 'Progress', isDark),
-                _buildNavItem(3, Icons.person_outline, Icons.person, 'Profile', isDark),
+                _buildNavItem(2, Icons.download_outlined, Icons.download, 'Offline', isDark),
+                _buildNavItem(3, Icons.trending_up_outlined, Icons.trending_up, 'Progress', isDark),
+                _buildNavItem(4, Icons.person_outline, Icons.person, 'Profile', isDark),
               ],
             ),
           ),

@@ -7,6 +7,7 @@ import '../../../data/models/video_model.dart';
 import '../../../data/mock/mock_data.dart';
 import '../../../services/video_service.dart' hide VideoProgress;
 import '../../../services/api_converters.dart';
+import '../../../services/download_service.dart';
 import 'video_player_screen.dart';
 
 class VideoDetailScreen extends StatefulWidget {
@@ -21,6 +22,22 @@ class VideoDetailScreen extends StatefulWidget {
 class _VideoDetailScreenState extends State<VideoDetailScreen> {
   bool _isBookmarked = false;
   bool _isLiked = false;
+  bool _isDownloaded = false;
+  bool _isDownloading = false;
+  double _downloadProgress = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkDownloadStatus();
+  }
+
+  Future<void> _checkDownloadStatus() async {
+    final isDownloaded = await DownloadService.isDownloaded(widget.video.id);
+    if (mounted) {
+      setState(() => _isDownloaded = isDownloaded);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -452,16 +469,217 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
         ),
         const SizedBox(width: 8),
         // Download Button
-        _buildIconButton(
-          icon: Icons.download_outlined,
-          isDark: isDark,
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Download started...')),
-            );
-          },
-        ),
+        _buildDownloadButton(isDark),
       ],
+    );
+  }
+
+  Widget _buildDownloadButton(bool isDark) {
+    if (_isDownloading) {
+      // Show progress
+      return Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.darkSurfaceVariant : AppTheme.lightSurfaceVariant,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CircularProgressIndicator(
+              value: _downloadProgress,
+              strokeWidth: 2,
+              color: isDark ? AppTheme.darkAccent : AppTheme.lightAccent,
+            ),
+            Text(
+              '${(_downloadProgress * 100).toInt()}%',
+              style: GoogleFonts.inter(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppTheme.darkTextPrimary : AppTheme.lightTextPrimary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_isDownloaded) {
+      // Show downloaded state
+      return GestureDetector(
+        onTap: _showDownloadOptions,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: AppTheme.success.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppTheme.success),
+          ),
+          child: const Icon(
+            Icons.download_done,
+            color: AppTheme.success,
+            size: 24,
+          ),
+        ),
+      );
+    }
+
+    // Show download button
+    return _buildIconButton(
+      icon: Icons.download_outlined,
+      isDark: isDark,
+      onTap: _startDownload,
+    );
+  }
+
+  Future<void> _startDownload() async {
+    if (!widget.video.isDownloadable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This video is not available for download')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isDownloading = true;
+      _downloadProgress = 0.0;
+    });
+
+    // First fetch the full video details to get the video URL
+    final apiVideo = await VideoService.getVideo(int.parse(widget.video.id));
+    
+    if (apiVideo == null || apiVideo.videoUrl == null || apiVideo.videoUrl!.isEmpty) {
+      if (mounted) {
+        setState(() => _isDownloading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to get video URL')),
+        );
+      }
+      return;
+    }
+
+    final result = await DownloadService.downloadVideo(
+      video: widget.video,
+      videoUrl: apiVideo.videoUrl!,
+      onProgress: (progress) {
+        if (mounted) {
+          setState(() => _downloadProgress = progress.progress);
+        }
+      },
+    );
+
+    if (mounted) {
+      setState(() {
+        _isDownloading = false;
+        _isDownloaded = result != null;
+      });
+
+      if (result != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Downloaded "${widget.video.title}" (${result.fileSizeFormatted})'),
+            backgroundColor: AppTheme.success,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Download failed'),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showDownloadOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkSurface : AppTheme.lightSurface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                leading: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppTheme.success.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.play_arrow, color: AppTheme.success),
+                ),
+                title: Text(
+                  'Play Offline',
+                  style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text('Watch without internet'),
+                onTap: () async {
+                  Navigator.pop(context);
+                  final downloaded = await DownloadService.getDownloadedVideo(widget.video.id);
+                  if (downloaded != null && mounted) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => VideoPlayerScreen(video: downloaded.toVideo()),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppTheme.error.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.delete_outline, color: AppTheme.error),
+                ),
+                title: Text(
+                  'Delete Download',
+                  style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text('Remove from device'),
+                onTap: () async {
+                  Navigator.pop(context);
+                  final success = await DownloadService.deleteDownload(widget.video.id);
+                  if (success && mounted) {
+                    setState(() => _isDownloaded = false);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Download deleted')),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
     );
   }
 
