@@ -13,6 +13,7 @@ import '../widgets/featured_video_card.dart';
 import '../widgets/video_card.dart';
 import '../widgets/category_chip.dart';
 import '../../videos/screens/video_detail_screen.dart';
+import '../../notifications/screens/notifications_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -213,16 +214,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       actions: [
-        // Search Button
-        IconButton(
-          onPressed: () {
-            // Navigate to search
-          },
-          icon: Icon(
-            Icons.search,
-            color: isDark ? AppTheme.darkTextPrimary : AppTheme.lightTextPrimary,
-          ),
-        ),
         // Theme Toggle Button
         IconButton(
           onPressed: () => themeProvider.toggleTheme(),
@@ -237,7 +228,12 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             IconButton(
               onPressed: () {
-                // Navigate to notifications
+                // Navigate to notifications screen
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationsScreen(),
+                  ),
+                );
               },
               icon: Icon(
                 Icons.notifications_outlined,
@@ -264,7 +260,8 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.only(right: 16),
           child: GestureDetector(
             onTap: () {
-              // Navigate to profile
+              // Navigate to profile tab
+              mainShellKey.currentState?.switchToTab(4);
             },
             child: Container(
               width: 40,

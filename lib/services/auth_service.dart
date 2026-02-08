@@ -203,7 +203,19 @@ class AuthService {
   /// Extract error message from DioException
   static String _getErrorMessage(DioException e) {
     if (e.response?.data != null && e.response?.data['detail'] != null) {
-      return e.response?.data['detail'];
+      final detail = e.response?.data['detail'];
+      // Handle both string and list of validation errors
+      if (detail is String) {
+        return detail;
+      } else if (detail is List && detail.isNotEmpty) {
+        // FastAPI validation errors are returned as a list
+        final firstError = detail[0];
+        if (firstError is Map && firstError['msg'] != null) {
+          return firstError['msg'].toString();
+        }
+        return firstError.toString();
+      }
+      return detail.toString();
     }
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
