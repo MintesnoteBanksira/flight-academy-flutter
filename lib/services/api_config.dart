@@ -37,6 +37,12 @@ class ApiConfig {
   static const String instructorRecentActivity = '/stats/instructor/recent-activity';
   static const String instructorTopStudents = '/stats/instructor/top-students';
   
+  // Notification endpoints
+  static const String registerDevice = '/notifications/register-device';
+  static const String notificationPreferences = '/notifications/preferences';
+  static const String notifications = '/notifications';
+  static String markNotificationRead(int id) => '/notifications/$id/read';
+  
   // Timeouts
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);

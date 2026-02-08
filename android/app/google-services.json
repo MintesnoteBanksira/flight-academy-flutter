@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "360387910154",
+    "project_id": "flight-academy-7b4ab",
+    "storage_bucket": "flight-academy-7b4ab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:360387910154:android:2b1466dc2ea48a71239df3",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBEQq9jDk5eGzBc6vDq63YDSQSxT906V_4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

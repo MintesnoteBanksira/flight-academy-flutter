@@ -7,3 +7,4 @@ export 'storage_service.dart';
 export 'network_service.dart';
 export 'compression_service.dart';
 export 'download_service.dart';
+export 'notification_service.dart';
