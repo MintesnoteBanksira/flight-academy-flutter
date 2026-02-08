@@ -127,13 +127,25 @@ class NotificationService {
   static Future<String?> _registerToken() async {
     try {
       final token = await _messaging.getToken();
-      if (token != null) {
-        await _sendTokenToBackend(token);
-      }
+      // Don't auto-register here - wait for user to log in
+      // Token will be registered when registerDeviceToken() is called after login
+      debugPrint('FCM token obtained: ${token?.substring(0, 20)}...');
       return token;
     } catch (e) {
       debugPrint('Error getting FCM token: $e');
       return null;
+    }
+  }
+  
+  /// Register device token with backend (call after user logs in)
+  static Future<void> registerDeviceToken() async {
+    try {
+      final token = await _messaging.getToken();
+      if (token != null) {
+        await _sendTokenToBackend(token);
+      }
+    } catch (e) {
+      debugPrint('Error registering device token: $e');
     }
   }
   

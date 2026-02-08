@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'api_service.dart';
 import 'api_config.dart';
 import 'storage_service.dart';
+import 'notification_service.dart';
 
 /// Authentication result model
 class AuthResult {
@@ -147,6 +148,9 @@ class AuthService {
         await StorageService.saveToken(token);
         await StorageService.saveUser(user);
         await StorageService.saveUserRole(user['role']);
+
+        // Register device for push notifications (after auth token is saved)
+        await NotificationService.registerDeviceToken();
 
         return AuthResult(
           success: true,
